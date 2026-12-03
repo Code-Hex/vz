@@ -31,7 +31,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: gh actions-lock --verify
     - name: Run clang-format style check for Objective-C files.
-      uses: jidicula/clang-format-action@v4.18.0
+      uses: jidicula/clang-format-action@v4.19.0
       with:
         clang-format-version: '13'
   generated-code:

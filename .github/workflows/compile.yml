@@ -124,7 +124,6 @@ jobs:
         os:
         - macos-26-intel
         go:
-        - '1.26.x'
         - '1.27.x'
     steps:
       - name: Check out repository code

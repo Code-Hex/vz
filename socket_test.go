@@ -77,3 +77,56 @@ func TestVirtioSocketListener(t *testing.T) {
 		t.Fatalf("timeout connection handling after accepted")
 	}
 }
+
+func TestVirtioSocketConnectionCloseWrite(t *testing.T) {
+	container := newVirtualizationMachine(t)
+	t.Cleanup(func() {
+		if err := container.Shutdown(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	const port = 43219
+	listener, err := container.SocketDevices()[0].Listen(port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+
+	deadline := time.Now().Add(10 * time.Second)
+	acceptTimeout := time.AfterFunc(time.Until(deadline), func() { listener.Close() })
+	defer acceptTimeout.Stop()
+
+	session := container.NewSession(t)
+	defer session.Close()
+	cmd := fmt.Sprintf("socat -T 5 -t 5 VSOCK-CONNECT:2:%d 'SYSTEM:cat >/tmp/vz-request; tr a-z A-Z </tmp/vz-request'", port)
+	if err := session.Start(cmd); err != nil {
+		t.Fatal(err)
+	}
+
+	conn, err := listener.AcceptVirtioSocketConnection()
+	if err != nil {
+		t.Fatalf("accept guest connection: %v", err)
+	}
+	acceptTimeout.Stop()
+	defer conn.Close()
+	if err := conn.SetDeadline(deadline); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := io.WriteString(conn, "request"); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.CloseWrite(); err != nil {
+		t.Fatalf("close host write side: %v", err)
+	}
+
+	const want = "REQUEST"
+	reply := make([]byte, len(want))
+	if _, err := io.ReadFull(conn, reply); err != nil {
+		t.Fatalf("read guest reply after EOF: %v", err)
+	}
+	if got := string(reply); got != want {
+		t.Errorf("guest reply = %q, want %q", got, want)
+	}
+}

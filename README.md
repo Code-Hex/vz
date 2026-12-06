@@ -13,8 +13,8 @@ Please see the [example](https://github.com/Code-Hex/vz/tree/main/example) direc
 
 ## Requirements
 
-- macOS Monterey (12.0) or later.
-- Go 1.25 or later.
+- Go 1.26.0 or later.
+- macOS 12 Monterey or later with Go 1.26.x. Go 1.27.x requires macOS 13 Ventura or later. See the [Go platform requirements](https://go.dev/wiki/MinimumRequirements#macos-ne-os-x-aka-darwindarwin).
 - Xcode or Command Line Tools, with `CGO_ENABLED=1`.
 
 A normal `go build` compiles the Objective-C helpers and links Apple's frameworks.
@@ -120,9 +120,8 @@ $ make download_kernel
 $ make test
 ```
 
-The public Go API wraps bindings generated from SDK types, ownership attributes,
-and availability declarations. To regenerate bindings with your installed SDK and
-Virtualization runtime, run:
+On macOS, regenerate the bindings from the SDK and runtime metadata committed to
+the repository, then run the generator and graphics tests:
 
 ```sh
 go generate ./internal/vzbridge
@@ -130,7 +129,7 @@ go test ./cmd/vzbridgegen ./internal/vzbridge/nativegen
 make test/graphics
 ```
 
-The generator discovers all methods in the Virtualization runtime image, including
+Metadata extraction discovers all methods in the Virtualization runtime image, including
 private methods. Unsupported signatures remain listed with reasons in the generated
 Go files. For detailed compiler and runtime facts, pass `-report /tmp/vzbridge.json`
 to `go run ./cmd/vzbridgegen`. Reports are not generation inputs.
@@ -138,8 +137,8 @@ to `go run ./cmd/vzbridgegen`. Reports are not generation inputs.
 Private bindings are internal and unsafe. Runtime encodings do not describe
 ownership or variadic arguments. Callers must establish those contracts. The
 runtime scan describes the generating host, and every private call checks its
-receiver and ABI before dispatch. Regenerate on another host to discover methods
-specific to that host. Unused bindings have no startup registration.
+receiver and ABI before dispatch. To discover methods specific to another host,
+[refresh the generator inputs](cmd/vzbridgegen/README.md#refreshing-the-inputs) on that host. Unused bindings have no startup registration.
 
 ## Which projects use this library?
 

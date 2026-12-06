@@ -2,6 +2,7 @@ package vz
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -444,19 +445,23 @@ func (v *VirtioSocketConnection) Close() error {
 }
 
 // CloseWrite shuts down the writing side of the connection.
+// If the underlying connection does not support CloseWrite, it returns an error
+// wrapping [errors.ErrUnsupported] and leaves the connection open.
 func (v *VirtioSocketConnection) CloseWrite() error {
 	if cw, ok := v.rawConn.(interface{ CloseWrite() error }); ok {
 		return cw.CloseWrite()
 	}
-	return v.rawConn.Close()
+	return fmt.Errorf("vsock CloseWrite: %w", errors.ErrUnsupported)
 }
 
 // CloseRead shuts down the reading side of the connection.
+// If the underlying connection does not support CloseRead, it returns an error
+// wrapping [errors.ErrUnsupported] and leaves the connection open.
 func (v *VirtioSocketConnection) CloseRead() error {
 	if cr, ok := v.rawConn.(interface{ CloseRead() error }); ok {
 		return cr.CloseRead()
 	}
-	return nil
+	return fmt.Errorf("vsock CloseRead: %w", errors.ErrUnsupported)
 }
 
 // LocalAddr returns the local network address.

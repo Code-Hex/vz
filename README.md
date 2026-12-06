@@ -29,7 +29,7 @@ Initialize your project by creating a folder and then running `go mod init githu
 $ go get github.com/Code-Hex/vz/v4
 ```
 
-Deprecated older versions (v1, v2).
+Deprecated older versions (v1, v2, v3).
 
 ## Feature Overview
 
